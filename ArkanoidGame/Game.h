@@ -27,6 +27,7 @@ namespace ArkanoidGame
     private:
         GameOptions options = GameOptions::Default;
         std::unordered_map<std::string, int> recordsTable;
+        GameStatePtr pendingState;
 
     public:
         Game() = default;
@@ -66,9 +67,19 @@ namespace ArkanoidGame
         }
 
         void switchState(GameStatePtr state) {
+            // A state may request a switch while its event or update method is
+            // still running. Apply the replacement only after that call returns.
+            pendingState = std::move(state);
+        }
+
+        void applyPendingState() {
+            if (!pendingState) {
+                return;
+            }
+
             stateStack.clear();
-            state->onEnter();
-            stateStack.push_back(std::move(state));
+            pendingState->onEnter();
+            stateStack.push_back(std::move(pendingState));
         }
 
         IGameState* getCurrentState() {

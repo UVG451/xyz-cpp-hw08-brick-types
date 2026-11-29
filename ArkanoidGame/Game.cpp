@@ -43,6 +43,10 @@ namespace ArkanoidGame
                 currentStateBefore->handleEvent(event);
             }
 
+            // Complete requested state switches only after the current state's
+            // event handler has returned and no longer accesses its data.
+            game.applyPendingState();
+
             // Special handling for Escape key to go back/pause
             if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape)
             {
@@ -69,6 +73,10 @@ namespace ArkanoidGame
         {
             currentState->update(timeDelta);
         }
+
+        // Updates may request a transition as well. Apply it after update()
+        // returns for the same lifetime guarantee as event handling.
+        game.applyPendingState();
 
         return game.hasActiveState();
     }
